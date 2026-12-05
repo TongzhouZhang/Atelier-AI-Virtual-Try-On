@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>ATELIER AI - 平台超级后台</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display&family=Montserrat:wght@300;400;500&display=swap');
+        body { background-color: #FAFAFA; font-family: 'Montserrat', sans-serif; margin: 0; padding: 40px; }
+        .container { max-width: 1000px; margin: 0 auto; background: #FFF; padding: 40px; border: 1px solid #EAEAEA; }
+        h1 { font-family: 'Playfair Display', serif; font-size: 36px; text-align: center; letter-spacing: 2px; }
+        .subtitle { text-align: center; font-size: 11px; letter-spacing: 4px; color: #888; margin-bottom: 40px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #DDD; margin-bottom: 20px; box-sizing: border-box; font-family: 'Montserrat'; font-size: 14px; }
+        .btn { background: #000; color: #FFF; border: 1px solid #000; padding: 12px 20px; cursor: pointer; font-family: 'Montserrat'; }
+        .merchant-card { border: 1px solid #EAEAEA; padding: 20px; margin-bottom: 20px; }
+        .table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+        .table th, .table td { border-bottom: 1px solid #EEE; padding: 10px; text-align: left; }
+        .table th { background: #FAFAFA; color: #666; font-weight: 500; }
+        .tabs { display: flex; margin-bottom: 30px; border-bottom: 1px solid #EAEAEA; }
+        .tab { padding: 12px 24px; cursor: pointer; border: none; background: none; font-family: 'Montserrat'; font-size: 13px; letter-spacing: 1px; border-bottom: 2px solid transparent; }
+        .tab.active { border-bottom: 2px solid #000; font-weight: 600; }
+
+        /* 级联选择 */
+        .cascade { display: flex; gap: 20px; }
+        .cascade-item { flex: 1; }
+        .cascade-item label { display: block; font-size: 11px; color: #888; letter-spacing: 2px; margin-bottom: 8px; text-transform: uppercase; }
+        .cascade-item select { margin-bottom: 0; }
+
+        /* 下载卡片 */
+        .download-card { border: 1px solid #000; padding: 30px; margin-top: 30px; }
+        .info-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #F0F0F0; font-size: 14px; }
+        .info-row:last-of-type { border-bottom: none; }
+        .info-row span { color: #888; letter-spacing: 1px; }
+        .download-btn { display: block; background: #000; color: #FFF; text-align: center; padding: 16px; margin-top: 25px; text-decoration: none; font-size: 14px; letter-spacing: 3px; cursor: pointer; border: 1px solid #000; transition: 0.3s; width: 100%; box-sizing: border-box; }
+        .download-btn:hover { background: #FFF; color: #000; }
+        .download-btn.disabled { background: #DDD; border-color: #DDD; color: #888; cursor: not-allowed; }
+        .placeholder { text-align: center; color: #BBB; padding: 60px 0; font-size: 13px; letter-spacing: 2px; }
+        
+        .upload-section { margin-top: 30px; padding-top: 20px; border-top: 1px dashed #CCC; }
+        .upload-tip { font-size: 12px; margin-bottom: 10px; color: #666; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState } = React;
+        const API = "https://zhiyi3d.com";
+
+        // 把时间转成相对时间
+        function timeAgo(dateString) {
+            if (!dateString || dateString === "未知时间") return "未知时间";
+            const date = new Date(dateString.replace(/-/g, '/')); 
+            const now = new Date();
+            const diffInSeconds = Math.floor((now - date) / 1000);
+
+            if (diffInSeconds < 0) return "刚刚";
+            if (diffInSeconds < 60) return '刚刚';
+            const diffInMinutes = Math.floor(diffInSeconds / 60);
+            if (diffInMinutes < 60) return `${diffInMinutes} 分钟前`;
+            const diffInHours = Math.floor(diffInMinutes / 60);
+            if (diffInHours < 24) return `${diffInHours} 小时前`;
+            return dateString.split(' ')[0];
+        }
+
+        function App() {
+            const [isLogged, setIsLogged] = useState(false);
+            const [pwd, setPwd] = useState("");
+            const [db, setDb] = useState(null);
+            const [tab, setTab] = useState("overview");
+
+            const [garments, setGarments] = useState([]);
+            const [loading, setLoading] = useState(false);
+
+            const [selMerchant, setSelMerchant] = useState("");
+            const [selProduct, setSelProduct] = useState("");
+            const [selSize, setSelSize] = useState("");
+
+            const [uploadFile, setUploadFile] = useState(null);
+            const [isUploading, setIsUploading] = useState(false);
+
+            const handleLogin = async () => {
+                try {
+                    const res = await fetch(`${API}/api/admin/login`, {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({ password: pwd })
+                    });
+                    const data = await res.json();
+                    if (data.success) { setDb(data.db); setIsLogged(true); }
+                    else alert(data.msg || "登录失败");
+                } catch (e) { alert("后端连接失败：" + e.message); }
+            };
+
+            const loadGarments = async () => {
+                setLoading(true);
+                try {
+                    const res = await fetch(`${API}/api/admin/garments`);
+                    const d = await res.json();
+                    if (d.success) setGarments(d.garments);
+                    else alert("加载纸样失败");
+                } catch (e) { alert("请求异常：" + e.message); }
+                setLoading(false);
+            };
+
+            const goTab = (t) => {
+                setTab(t);
+                if (t === "garments" && garments.length === 0) loadGarments();
+            };
+
+            const handleAdminUpload = async () => {
+                if (!uploadFile) return alert("请先选择要替换的文件");
+                setIsUploading(true);
+                const formData = new FormData();
+                formData.append("password", pwd);
+                formData.append("merchant_key", selMerchant);
+                formData.append("product_id", selProduct);
+                formData.append("size", selSize);
+                formData.append("file", uploadFile);
+
+                try {
+                    const res = await fetch(`${API}/api/admin/update_garment`, {
+                        method: "POST", body: formData
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        alert("✅ " + data.msg);
+                        setUploadFile(null);
+                        loadGarments();
+                    } else {
+                        alert("❌ " + data.msg);
+                    }
+                } catch (e) {
+                    alert("网络错误：" + e.message);
+                }
+                setIsUploading(false);
+            };
+
+            if (!isLogged) {
+                return (
+                    <div className="container" style={{maxWidth: "400px", marginTop: "100px"}}>
+                        <h1>PLATFORM ADMIN</h1>
+                        <div className="subtitle">SUPER ADMINISTRATOR PORTAL</div>
+                        <input type="password" value={pwd} onChange={e => setPwd(e.target.value)} placeholder="管理员密码 (admin123)" />
+                        <button className="btn" style={{width:"100%"}} onClick={handleLogin}>登录系统</button>
+                    </div>
+                );
+            }
+
+            // ===== 派生数据 =====
+            const merchantList = [];
+            const seenM = new Set();
+            garments.forEach(g => {
+                if (!seenM.has(g.merchant_key)) {
+                    seenM.add(g.merchant_key);
+                    merchantList.push({ key: g.merchant_key, name: g.merchant_name });
+                }
+            });
+
+            const productList = [];
+            const seenP = new Set();
+            garments.filter(g => g.merchant_key === selMerchant).forEach(g => {
+                if (!seenP.has(g.product_id)) {
+                    seenP.add(g.product_id);
+                    productList.push({ id: g.product_id, name: g.product_name });
+                }
+            });
+
+            const sizeList = garments
+                .filter(g => g.merchant_key === selMerchant && g.product_id === selProduct)
+                .map(g => g.size);
+
+            const target = garments.find(g =>
+                g.merchant_key === selMerchant &&
+                g.product_id === selProduct &&
+                g.size === selSize
+            );
+
+            const totalMerchants = Object.keys(db).length;
+            let totalProducts = 0, totalSkus = 0;
+            Object.values(db).forEach(m => {
+                const prods = m.products || {};
+                totalProducts += Object.keys(prods).length;
+                Object.values(prods).forEach(p => totalSkus += Object.keys(p.sizes).length);
+            });
+
+            return (
+                <div className="container">
+                    <h1>PLATFORM ADMIN</h1>
+                    <div className="subtitle">全局资产监控</div>
+
+                    <div style={{background:"#F0FFF4", padding:"15px", color:"green", marginBottom:"30px", borderLeft:"4px solid green", display: "flex", justifyContent: "space-between", alignItems: "center"}}>
+                        <span>平台共有 <b>{totalMerchants}</b> 家商户，上架 <b>{totalProducts}</b> 款商品，共 <b>{totalSkus}</b> 个 SKU。</span>
+                        {tab === "overview" && (
+                            <button 
+                                className="btn" 
+                                style={{background: "green", borderColor: "green", padding: "8px 16px"}}
+                                onClick={async () => {
+                                    const name = prompt("请输入要开通的新商户名称（例如：XX服饰旗舰店）：");
+                                    if (!name) return;
+                                    try {
+                                        const res = await fetch(`${API}/api/admin/add_merchant`, {
+                                            method: "POST",
+                                            headers: {"Content-Type": "application/json"},
+                                            body: JSON.stringify({ password: pwd, merchant_name: name })
+                                        });
+                                        const data = await res.json();
+                                        if (data.success) {
+                                            alert(`✅ 商户【${name}】开通成功！\n\n专属密钥：${data.new_key}\n\n请务必复制保存并发送给商家。`);
+                                            window.location.reload();
+                                        } else {
+                                            alert("❌ 开通失败：" + data.msg);
+                                        }
+                                    } catch (e) {
+                                        alert("网络错误：" + e.message);
+                                    }
+                                }}
+                            >
+                                ➕ 开通新商户
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="tabs">
+                        <button className={`tab ${tab==="overview"?"active":""}`} onClick={()=>goTab("overview")}>📊 全局资产监控</button>
+                        <button className={`tab ${tab==="garments"?"active":""}`} onClick={()=>goTab("garments")}>📁 纸样文件库</button>
+                    </div>
+
+                    {/* ===================== Tab 1 ===================== */}
+                    {tab === "overview" && Object.entries(db).map(([key, m]) => (
+                        <div key={key} className="merchant-card">
+                            <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px"}}>
+                                <h3 style={{margin: 0}}>🏪 {m.merchant_name}</h3>
+                                <div style={{display: "flex", gap: "10px", alignItems: "center"}}>
+                                    <span style={{fontSize: "12px", color: "#888"}}>Key: <b>{key}</b></span>
+                                    <button 
+                                        className="btn" 
+                                        style={{padding: "4px 8px", fontSize: "11px"}}
+                                        onClick={() => { navigator.clipboard.writeText(key); alert("已复制密钥"); }}
+                                    >
+                                        复制
+                                    </button>
+                                    <button 
+                                        className="btn" 
+                                        style={{padding: "4px 8px", fontSize: "11px", background: "#007BFF", borderColor: "#007BFF"}}
+                                        onClick={async () => {
+                                            const newName = prompt("请输入新的店铺名称", m.merchant_name);
+                                            if (newName && newName !== m.merchant_name) {
+                                                const res = await fetch(`${API}/api/admin/update_merchant_name`, {
+                                                    method: "POST",
+                                                    headers: {"Content-Type": "application/json"},
+                                                    body: JSON.stringify({ password: pwd, merchant_key: key, new_name: newName })
+                                                });
+                                                const data = await res.json();
+                                                if (data.success) {
+                                                    alert("修改成功");
+                                                    window.location.reload();
+                                                } else {
+                                                    alert("修改失败: " + data.msg);
+                                                }
+                                            }
+                                        }}
+                                    >
+                                        改名
+                                    </button>
+                                </div>
+                            </div>
+                            {Object.keys(m.products || {}).length === 0 ? <p style={{color:"#888"}}>暂无商品</p> : (
+                                <table className="table">
+                                    <thead><tr><th>商品名</th><th>品类</th><th>SKU数</th><th>包含尺码</th></tr></thead>
+                                    <tbody>
+                                        {Object.values(m.products).map((p, i) => (
+                                            <tr key={i}>
+                                                <td>{p.name}</td>
+                                                <td>{p.category === 'top' ? '上衣' : '裤子'}</td>
+                                                <td>{Object.keys(p.sizes).length}</td>
+                                                <td>{Object.keys(p.sizes).join(", ")}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+                        </div>
+                    ))}
+
+                    {/* ===================== Tab 2：级联下载 ===================== */}
+                    {tab === "garments" && (
+                        <div>
+                            {loading && <p style={{color:"#888"}}>加载中...</p>}
+
+                            <div className="cascade">
+                                <div className="cascade-item">
+                                    <label>① 选择商户</label>
+                                    <select
+                                        value={selMerchant}
+                                        onChange={e => { setSelMerchant(e.target.value); setSelProduct(""); setSelSize(""); setUploadFile(null); }}
+                                    >
+                                        <option value="">-- 请选择 --</option>
+                                        {merchantList.map(m => (
+                                            <option key={m.key} value={m.key}>{m.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="cascade-item">
+                                    <label>② 选择商品</label>
+                                    <select
+                                        value={selProduct}
+                                        onChange={e => { setSelProduct(e.target.value); setSelSize(""); setUploadFile(null); }}
+                                        disabled={!selMerchant}
+                                    >
+                                        <option value="">-- 请选择 --</option>
+                                        {productList.map(p => (
+                                            <option key={p.id} value={p.id}>{p.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="cascade-item">
+                                    <label>③ 选择尺码</label>
+                                    <select
+                                        value={selSize}
+                                        onChange={e => { setSelSize(e.target.value); setUploadFile(null); }}
+                                        disabled={!selProduct}
+                                    >
+                                        <option value="">-- 请选择 --</option>
+                                        {sizeList.map(s => (
+                                            <option key={s} value={s}>{s}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            {!target && (
+                                <div className="placeholder">
+                                    ← 请依次选择商户、商品、尺码
+                                </div>
+                            )}
+
+                            {target && (
+                                <div className="download-card">
+                                    <div className="info-row"><span>商户</span><b>{target.merchant_name}</b></div>
+                                    <div className="info-row"><span>商品</span><b>{target.product_name}</b></div>
+                                    <div className="info-row"><span>品类</span><b>{target.category === 'top' ? '上衣' : '裤子'}</b></div>
+                                    <div className="info-row"><span>尺码</span><b>{target.size}</b></div>
+                                    <div className="info-row"><span>面料版型</span><b>{target.fabric_style || '常规'}</b></div>
+                                    
+                                    <div className="info-row" style={{alignItems: "flex-start"}}>
+                                        <span style={{flexShrink: 0, lineHeight: "24px"}}>淘宝链接</span>
+                                        {target.taobao_url ? (
+                                            <div style={{display: "flex", flexDirection: "column", alignItems: "flex-end", width: "100%", paddingLeft: "20px"}}>
+                                                <b style={{fontSize: "12px", color: "#666", wordBreak: "break-all", textAlign: "right", marginBottom: "8px", lineHeight: "1.4"}}>
+                                                    {target.taobao_url}
+                                                </b>
+                                                <a 
+                                                    href={target.taobao_url} 
+                                                    target="_blank" 
+                                                    rel="noreferrer"
+                                                    style={{ 
+                                                        background: "#007BFF", 
+                                                        color: "#FFF", 
+                                                        padding: "4px 12px", 
+                                                        fontSize: "12px", 
+                                                        textDecoration: "none", 
+                                                        borderRadius: "2px",
+                                                        transition: "0.2s"
+                                                    }}
+                                                    onMouseOver={(e)=>e.target.style.opacity=0.8}
+                                                    onMouseOut={(e)=>e.target.style.opacity=1}
+                                                >
+                                                    🔗 跳转查看
+                                                </a>
+                                            </div>
+                                        ) : (
+                                            <b style={{ color: "#999", lineHeight: "24px" }}>未填写</b>
+                                        )}
+                                    </div>
+
+                                    <div className="info-row">
+                                        <span>上传时间</span>
+                                        <b style={{color: "#FF5000"}}>{timeAgo(target.upload_time)}</b>
+                                    </div>
+
+                                    <div className="info-row"><span>文件名</span><b style={{fontFamily:"monospace", fontSize:"13px"}}>{target.file_name || "(空)"}</b></div>
+                                    <div className="info-row"><span>大小</span><b>{target.file_size_kb} KB</b></div>
+                                    <div className="info-row">
+                                        <span>状态</span>
+                                        <b style={{color: target.exists ? "green" : "#D00"}}>
+                                            {target.exists ? "✅ 文件存在" : "❌ 文件缺失"}
+                                        </b>
+                                    </div>
+
+                                    {target.exists ? (
+                                        <a
+                                            className="download-btn"
+                                            href={`${API}/api/admin/download_garment?merchant_key=${encodeURIComponent(target.merchant_key)}&product_id=${encodeURIComponent(target.product_id)}&size=${encodeURIComponent(target.size)}`}
+                                        >
+                                            ⬇️ 下载到本地
+                                        </a>
+                                    ) : (
+                                        <div className="download-btn disabled">❌ 文件缺失，无法下载</div>
+                                    )}
+
+                                    <div className="upload-section">
+                                        <div className="upload-tip">
+                                            ⚡ 平台管理员专用：将本地转换好的 <b>.sgar</b> 直接上传替换
+                                        </div>
+                                        <input 
+                                            type="file" 
+                                            onChange={(e) => setUploadFile(e.target.files[0])} 
+                                            style={{marginBottom: "10px", border: "1px dashed #007BFF"}} 
+                                        />
+                                        <button 
+                                            className="download-btn" 
+                                            style={{background: "#007BFF", borderColor: "#007BFF"}}
+                                            onClick={handleAdminUpload}
+                                            disabled={isUploading || !uploadFile}
+                                        >
+                                            {isUploading ? "正在上传..." : "🚀 上传并替换 3D 资产"}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>

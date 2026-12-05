@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.log
+temp_*.jpg
+web_in/
+web_out/

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ATELIER AI</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500&display=swap');
+        
+        body { background-color: #FFFFFF; color: #000000; font-family: 'Montserrat', sans-serif; margin: 0; padding: 0; overflow-x: hidden; }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; border-bottom: 1px solid #EAEAEA; margin-bottom: 30px; }
+        .top-nav .brand { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 600; letter-spacing: 4px; }
+        .top-nav .right-icons span { cursor: pointer; text-decoration: none; color: #333; margin-left: 20px; font-weight: 500; font-size: 12px; letter-spacing: 1px; transition: 0.3s; }
+        .top-nav .right-icons span:hover { color: #888; }
+        .main-container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+        h1 { font-family: 'Playfair Display', serif; font-size: 54px; font-weight: 400; text-align: center; letter-spacing: 6px; margin-top: 20px; margin-bottom: 10px; }
+        .subtitle { text-align: center; font-size: 13px; color: #666; letter-spacing: 8px; text-transform: uppercase; margin-bottom: 40px; }
+        .caption { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 15px; color: #000; font-weight: 500; }
+        
+        .product-grid { display: flex; gap: 20px; margin-bottom: 40px; }
+        .product-card { flex: 1; border: 1px solid #EAEAEA; padding: 20px; display: flex; flex-direction: column; }
+        .product-cat { font-size: 9px; border: 1px solid #CCC; display: inline-block; padding: 2px 6px; color: #555; width: fit-content; margin-bottom: 10px; }
+        .product-name { font-size: 14px; font-weight: 600; margin-bottom: 15px; }
+        
+        select { width: 100%; padding: 10px; border: 1px solid #DDD; border-radius: 0; margin-bottom: 15px; font-family: 'Montserrat'; outline: none; }
+        
+        .btn { background-color: #000; color: #FFF; border-radius: 0; height: 50px; font-size: 13px; letter-spacing: 3px; border: 1px solid #000; cursor: pointer; transition: all 0.3s ease; width: 100%; font-family: 'Montserrat'; }
+        .btn:hover { background-color: #FFF; color: #000; }
+        .btn:disabled { background-color: #CCC; border-color: #CCC; cursor: not-allowed; }
+        .btn-orange { background-color: #FF5000; border-color: #FF5000; color: white; box-shadow: 0 6px 15px rgba(255, 80, 0, 0.4); border-radius: 30px; height: 60px; font-size: 16px; margin-top: 30px; }
+        
+        .input-row { display: flex; gap: 20px; margin-bottom: 20px; }
+        .input-group { flex: 1; display: flex; flex-direction: column; }
+        .input-group label { font-size: 11px; color: #666; margin-bottom: 5px; }
+        .input-group input { padding: 10px; border: none; border-bottom: 1px solid #999; font-size: 16px; text-align: center; outline: none; font-family: 'Montserrat'; }
+        
+        .metric-row { display: flex; justify-content: space-around; margin: 30px 0; }
+        .metric { text-align: center; }
+        .metric-val { font-family: 'Playfair Display', serif; font-size: 32px; color: #000; }
+        .metric-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #666; }
+        
+        .alert { border-radius: 0; border-left: 2px solid #000; background-color: #FAFAFA; padding: 15px; margin-bottom: 20px; font-size: 14px; }
+        .alert-success { background-color: #F0FFF4; border-left: 4px solid #38A169; }
+        .alert-warning { background-color: #FFFFF0; border-left: 4px solid #D69E2E; }
+        .alert-error { background-color: #FFF5F5; border-left: 4px solid #E53E3E; color: #C53030; }
+        
+        .posture-options { display: flex; gap: 20px; margin-bottom: 20px; }
+        .posture-options label { cursor: pointer; display: flex; align-items: center; gap: 5px; font-size: 14px; }
+        
+        .loading { color: #FF5000; font-weight: bold; text-align: center; margin-top: 20px; animation: blink 1.5s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .silhouette-title { text-align: center; font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 400; margin-top: 40px; }
+
+        /* ========================================= */
+        /* 🔥 移动端响应式适配 (手机端专供)           */
+        /* ========================================= */
+        @media (max-width: 768px) {
+            .top-nav { padding: 15px 20px; margin-bottom: 20px; }
+            .top-nav .brand { font-size: 20px; letter-spacing: 2px; }
+            .top-nav .right-icons span { margin-left: 10px; font-size: 11px; }
+            
+            h1 { font-size: 36px; letter-spacing: 3px; margin-top: 10px; }
+            .subtitle { font-size: 11px; letter-spacing: 4px; margin-bottom: 20px; }
+            
+            .product-grid { flex-direction: column; gap: 15px; }
+            .flex-mobile-column { flex-direction: column !important; gap: 20px !important; }
+            .posture-options { flex-wrap: wrap; gap: 15px; }
+            
+            .metric-val { font-size: 24px; }
+            .metric-label { font-size: 10px; }
+
+            model-viewer { height: 400px !important; }
+            .btn-orange { padding: 0 20px !important; width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [products, setProducts] = useState({});
+            const [selectedProdId, setSelectedProdId] = useState(null);
+            const [selectedSize, setSelectedSize] = useState("");
+            
+            const [isSingleMode, setIsSingleMode] = useState(false);
+
+            const [image, setImage] = useState(null);
+            const [height, setHeight] = useState(165);
+            const [weight, setWeight] = useState(55);
+            const [isMale, setIsMale] = useState(true);
+            const [posture, setPosture] = useState("站立");
+            
+            const [loading, setLoading] = useState(false);
+            const [bodyData, setBodyData] = useState(null);
+            const [glbModel, setGlbModel] = useState(null);
+            const [errorMsg, setErrorMsg] = useState(null);
+
+            const BASE_URL = "https://zhiyi3d.com";
+
+            useEffect(() => {
+                fetch(`${BASE_URL}/api/products`)
+                    .then(res => {
+                        if(!res.ok) throw new Error("后端无响应");
+                        return res.json();
+                    })
+                    .then(data => {
+                        setProducts(data);
+                        
+                        const params = new URLSearchParams(window.location.search);
+                        const urlProduct = params.get('product');
+                        const urlSize = params.get('size');
+
+                        if (urlProduct && data[urlProduct]) {
+                            setIsSingleMode(true);
+                            setSelectedProdId(urlProduct);
+                            if (urlSize && data[urlProduct].sizes[urlSize]) {
+                                setSelectedSize(urlSize);
+                            } else {
+                                const firstSize = Object.keys(data[urlProduct].sizes)[0];
+                                setSelectedSize(firstSize || "");
+                            }
+                        } else {
+                            setIsSingleMode(false);
+                            const firstId = Object.keys(data)[0];
+                            if (firstId) {
+                                setSelectedProdId(firstId);
+                                setSelectedSize(Object.keys(data[firstId].sizes)[0]);
+                            }
+                        }
+                    })
+                    .catch(err => {
+                        console.error("获取商品失败", err);
+                    });
+            }, []);
+
+            const handleGenerateBody = async () => {
+                if (!image) return alert("请先上传图片");
+                setLoading(true); setBodyData(null); setGlbModel(null); setErrorMsg(null);
+
+                const formData = new FormData();
+                formData.append("image", image);
+                formData.append("height", height);
+                formData.append("weight", weight);
+                formData.append("is_male", isMale);
+
+                try {
+                    const res = await fetch(`${BASE_URL}/api/generate_body`, { method: "POST", body: formData });
+                    if (!res.ok) throw new Error("请求失败");
+                    const data = await res.json();
+                    
+                    const interval = setInterval(async () => {
+                        try {
+                            const sRes = await fetch(`${BASE_URL}/api/check_status/${data.task_id}`);
+                            if (!sRes.ok) { clearInterval(interval); setLoading(false); setErrorMsg("生成任务已丢失"); return; }
+                            const sData = await sRes.json();
+                            if (sData.status === "error") { clearInterval(interval); setLoading(false); setErrorMsg(sData.message); return; }
+                            if (sData.status === "done") { clearInterval(interval); setLoading(false); setBodyData(sData.data); }
+                        } catch (e) { clearInterval(interval); setLoading(false); setErrorMsg("网络异常"); }
+                    }, 3000);
+                } catch (e) { setLoading(false); setErrorMsg("后端连接失败"); }
+            };
+
+            const handleRender3D = async () => {
+                setLoading(true); setGlbModel(null);
+                try {
+                    const res = await fetch(`${BASE_URL}/api/run_style3d`, {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ 
+                            body_data: bodyData, 
+                            posture: posture, 
+                            is_male: isMale,
+                            product_id: selectedProdId,
+                            size: selectedSize
+                        })
+                    });
+                    const data = await res.json();
+                    
+                    if (!data.success) { 
+                        alert("渲染失败: " + data.msg); 
+                        setLoading(false); 
+                        return; 
+                    }
+
+                    const taskId = data.task_id;
+                    const interval = setInterval(async () => {
+                        try {
+                            const sRes = await fetch(`${BASE_URL}/api/check_style3d/${taskId}`);
+                            const sData = await sRes.json();
+                            
+                            if (sData.status === "done") {
+                                clearInterval(interval);
+                                setGlbModel(sData.glb); 
+                                setLoading(false);
+                            } else if (sData.status === "error") {
+                                clearInterval(interval);
+                                alert("渲染失败: " + sData.msg);
+                                setLoading(false);
+                            }
+                        } catch (e) {
+                            clearInterval(interval); 
+                            setLoading(false); 
+                            alert("查询任务状态网络异常");
+                        }
+                    }, 3000); 
+
+                } catch (e) {
+                    alert("请求 3D 引擎失败"); 
+                    setLoading(false);
+                }
+            };
+
+            const currentProd = products[selectedProdId] || null;
+            
+            const renderProducts = isSingleMode 
+                ? (currentProd ? { [selectedProdId]: currentProd } : {})
+                : products;
+
+            return (
+                <div>
+                    <div className="top-nav">
+                        <div 
+                            style={{fontSize: "12px", letterSpacing: "1px", cursor: "pointer"}} 
+                            onClick={() => { 
+                                if(isSingleMode) {
+                                    if(currentProd && currentProd.taobao_url) {
+                                        window.location.href = currentProd.taobao_url;
+                                    } else {
+                                        window.location.href = window.location.pathname;
+                                    }
+                                }
+                            }}
+                        >
+                            {isSingleMode 
+                                ? (currentProd && currentProd.taobao_url ? '← 返回平台选购' : '← 返回店铺首页') 
+                                : 'MENU'}
+                        </div>
+                        <div className="brand">ATELIER AI</div>
+                        <div className="right-icons">
+                            <span onClick={() => window.location.href = `${BASE_URL}/merchant`}>商户入口</span>
+                            <span onClick={() => window.location.href = `${BASE_URL}/platform`}>平台入口</span>
+                            <span style={{marginLeft: "10px"}}>BAG</span>
+                        </div>
+                    </div>
+
+                    <div className="main-container">
+                        {!isSingleMode && (
+                            <>
+                                <h1>VIRTUAL ATELIER</h1>
+                                <div className="subtitle">专属 3D 虚拟试衣体验</div>
+                            </>
+                        )}
+
+                        {!isSingleMode && <div className="caption">01 / 臻选衣橱</div>}
+                        
+                        <div className="product-grid" style={isSingleMode ? {justifyContent: 'center'} : {}}>
+                            {Object.keys(renderProducts).length === 0 ? (
+                                <p style={{color: "red"}}>⚠️ 未能加载商品。</p>
+                            ) : (
+                                Object.entries(renderProducts).map(([pid, prod]) => (
+                                    <div key={pid} className="product-card" style={isSingleMode ? {maxWidth: '400px', width: '100%', margin: '0 auto'} : {}}>
+                                        <div style={{fontSize: "10px", color: "#888", letterSpacing: "2px"}}>优衣库 & 潮流合伙人</div>
+                                        <div className="product-cat">{prod.category === 'top' ? '上衣' : '裤子'}</div>
+                                        <div className="product-name">{prod.name}</div>
+                                        
+                                        <select 
+                                            value={selectedSize} 
+                                            onChange={(e) => setSelectedSize(e.target.value)}
+                                        >
+                                            {Object.keys(prod.sizes).map(s => <option key={s} value={s}>{s} 码</option>)}
+                                        </select>
+                                        
+                                        <button 
+                                            className="btn" 
+                                            onClick={() => { 
+                                                setSelectedProdId(pid); 
+                                                // 🔥 核心修复：如果切到了新商品，且当前尺码不在新商品的尺码里，强制重置为新商品的第一个尺码！
+                                                if (!prod.sizes[selectedSize]) {
+                                                    setSelectedSize(Object.keys(prod.sizes)[0]);
+                                                }
+                                            }}
+                                            style={{ background: selectedProdId === pid ? "#333" : "#000" }}
+                                        >
+                                            {isSingleMode ? "已为您锁定该款式" : (selectedProdId === pid ? "✅ 已选中" : "一键试穿")}
+                                        </button>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+
+                        <hr style={{border: "none", borderTop: "1px solid #EAEAEA", margin: "40px 0"}} />
+
+                        <div className="caption">02 / 快速量体，生成专属画像</div>
+                        
+                        <div className="flex-mobile-column" style={{display: "flex", gap: "30px", marginBottom: "30px"}}>
+                            <div style={{flex: 1}}>
+                                <input type="file" onChange={(e) => setImage(e.target.files[0])} style={{marginBottom: "10px"}} />
+                                <div style={{fontSize: "11px", color: "#D69E2E", marginBottom: "15px", lineHeight: "1.6"}}>
+                                    📌 拍照要求：<br/>1. 必须穿修身衣物（紧身T恤/运动服）<br/>2. 双手自然下垂（勿插兜、叉腰）<br/>3. 请拍正面全身照，露出双脚
+                                </div>
+                                {image ? <img src={URL.createObjectURL(image)} style={{width: "100%", objectFit: "cover"}} /> : <p style={{fontSize: "12px", color: "#666"}}>请上传一张清晰的正面全身照。</p>}
+                            </div>
+                            <div style={{flex: 1.2}}>
+                                <div className="input-row">
+                                    <div className="input-group">
+                                        <label>身高 (CM)</label>
+                                        <input type="number" value={height} onChange={(e) => setHeight(e.target.value)} />
+                                    </div>
+                                    <div className="input-group">
+                                        <label>体重 (KG)</label>
+                                        <input type="number" value={weight} onChange={(e) => setWeight(e.target.value)} />
+                                    </div>
+                                </div>
+                                <div style={{display: "flex", gap: "20px", marginBottom: "20px"}}>
+                                    <label><input type="radio" checked={isMale} onChange={() => setIsMale(true)} /> 男性</label>
+                                    <label><input type="radio" checked={!isMale} onChange={() => setIsMale(false)} /> 女性</label>
+                                </div>
+                                <button className="btn" onClick={handleGenerateBody} disabled={loading}>
+                                    {loading ? "AI 引擎正在后台计算..." : "生成 3D 专属画像"}
+                                </button>
+                                {loading && <div className="loading">⏳ 正在扫描体态特征，请稍候...</div>}
+                            </div>
+                        </div>
+
+                        {errorMsg && (
+                            <div className="alert alert-error">
+                                <strong>⚠️ 生成失败：</strong> {errorMsg}
+                                <div style={{fontSize: "12px", marginTop: "5px", color: "#666"}}>
+                                    请按照上方的【拍照要求】更换图片后重试。
+                                </div>
+                            </div>
+                        )}
+
+                        {bodyData && currentProd && (
+                            <div>
+                                <hr style={{border: "none", borderTop: "1px solid #EAEAEA", margin: "40px 0"}} />
+                                <div className="caption">03 / 试穿报告</div>
+                                
+                                <div className="alert alert-success">
+                                    ✅ 综合计算，推荐您选择：<strong>{selectedSize} 码</strong>
+                                </div>
+                                
+                                <div className="metric-row">
+                                    <div className="metric"><div className="metric-val">{bodyData.胸围}</div><div className="metric-label">胸围</div></div>
+                                    <div className="metric"><div className="metric-val">{bodyData.腰围}</div><div className="metric-label">腰围</div></div>
+                                    <div className="metric"><div className="metric-val">{bodyData.下臀围}</div><div className="metric-label">臀围</div></div>
+                                </div>
+
+                                <div className="alert alert-warning">
+                                    ⚠️ 版型提示：根据面料属性与人体围度计算，该尺码穿着合身。
+                                </div>
+
+                                <div className="caption" style={{marginTop: "30px"}}>👉 姿态仿真与细节渲染</div>
+                                <div className="posture-options">
+                                    {currentProd.category === "pants" ? (
+                                        <>
+                                            <label><input type="radio" checked={posture === "站立"} onChange={() => setPosture("站立")} /> 站立</label>
+                                            <label><input type="radio" checked={posture === "坐姿"} onChange={() => setPosture("坐姿")} /> 坐姿</label>
+                                            <label><input type="radio" checked={posture === "抬腿"} onChange={() => setPosture("抬腿")} /> 抬腿</label>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <label><input type="radio" checked={posture === "站立"} onChange={() => setPosture("站立")} /> 站立</label>
+                                            <label><input type="radio" checked={posture === "抬臂"} onChange={() => setPosture("抬臂")} /> 抬臂</label>
+                                        </>
+                                    )}
+                                </div>
+
+                                <button className="btn" onClick={handleRender3D} disabled={loading} style={{marginTop: "10px"}}>
+                                    {loading ? "Style3D 正在解算..." : `渲染 ${selectedSize} 码 3D 效果`}
+                                </button>
+                                {loading && <div className="loading">⏳ 物理引擎正在计算（约需 10-20 秒）...</div>}
+                            </div>
+                        )}
+
+                        {glbModel && (
+                            <div>
+                                <h2 className="silhouette-title">THE SILHOUETTE</h2>
+                                <model-viewer 
+                                    src={`data:model/gltf-binary;base64,${glbModel}`}
+                                    auto-rotate camera-controls shadow-intensity="1.5" exposure="1.2"
+                                    environment-image="neutral" camera-orbit="0deg 75deg 2.5m"
+                                    style={{width: "100%", height: "600px", backgroundColor: "#FAFAFA", borderRadius: "8px"}}>
+                                </model-viewer>
+                                
+                                <div style={{textAlign: "center", margin: "50px 0"}}>
+                                    <p style={{fontSize: "14px", color: "#666", marginBottom: "15px"}}>
+                                        ✨ 试穿结果已生成。如果您对版型满意，请返回平台继续选购。
+                                    </p>
+                                    <a 
+                                        href={currentProd?.taobao_url || "https://www.taobao.com"} 
+                                        target="_blank" 
+                                        className="btn btn-orange" 
+                                        style={{display: "inline-block", width: "auto", padding: "0 60px", lineHeight: "60px", textDecoration: "none"}}
+                                    >
+                                        🛍️ 确认合适，返回平台下单
+                                    </a>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

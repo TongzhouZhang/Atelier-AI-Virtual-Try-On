@@ -1,0 +1,47 @@
+{
+  "KEY_UNIQLO": {
+    "merchant_name": "优衣库 & 潮流合伙人",
+    "products": {
+      "prod_002": {
+        "name": "高腰阔腿牛仔裤",
+        "category": "pants",
+        "image": "jeans.png",
+        "fabric_style": "常规版型",
+        "taobao_url": "https://detail.tmall.com/item.htm?abbucket=19&id=1089038056541&loginBonus=1&mi_id=00009UoLEF_yhQ7u7Gkwr5cYsEjSOVvtstE7gBgLLygrMGw&ns=1&priceTId=2100c88a17949847687525118e0cb7&skuId=6306784234844&spm=a21n57.sem.item.93.2d313903N7CL1a&utparam=%7B%22aplus_abtest%22%3A%22089d4b706a5b8a3e744d5b833f1a0166%22%7D&xxc=taobaoSearch",
+        "sizes": {
+          "L": {
+            "chest": 0,
+            "waist": 72,
+            "hip": 98,
+            "length": 104,
+            "path": "C:/Users/Public/Documents/Style3D/Asset_2.5/Garment/Male/Man_Pants.sgar"
+          },
+          "M": {
+            "chest": 0,
+            "waist": 68,
+            "path": "C:/Users/Public/Documents/Style3D/Asset_2.5/Garment/Uploads/Man_Pants.sgar"
+          }
+        }
+      },
+      "prod_9de48057": {
+        "name": "经典纯白T恤",
+        "category": "top",
+        "image": "tshirt.png",
+        "fabric_style": "常规版型",
+        "taobao_url": "",
+        "sizes": {
+          "M": {
+            "chest": 96.0,
+            "waist": 0,
+            "path": "C:/Users/Public/Documents/Style3D/Asset_2.5/Garment/Uploads/Male_T-Shirt_M.sgar",
+            "upload_time": "2026-11-28 15:46:16"
+          }
+        }
+      }
+    }
+  },
+  "KEY_408F29": {
+    "merchant_name": "ZLYF整理衣服",
+    "products": {}
+  }
+}
